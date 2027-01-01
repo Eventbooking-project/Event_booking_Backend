@@ -31,6 +31,13 @@ test('contact honeypot submissions are rejected', () => {
   assert.equal(errors.website, 'Please leave this field empty.');
 });
 
+test('contact validation handles a missing or null request body', () => {
+  for (const body of [undefined, null]) {
+    const { errors } = validateContact(body);
+    assert.deepEqual(Object.keys(errors).sort(), ['email', 'message', 'name', 'subject']);
+  }
+});
+
 test('contact form verification field rejects bot submissions', () => {
   const { errors } = validateContact({
     name: 'Automated Visitor',

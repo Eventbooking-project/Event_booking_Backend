@@ -1,5 +1,6 @@
 
 const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -19,7 +20,13 @@ const {
 } = require('./middlewares/error.middleware');
 
 // Directory paths
-const FRONTEND_DIR = path.join(__dirname, '..', '..', 'frontend');
+const FRONTEND_CANDIDATES = [
+  path.join(__dirname, '..', '..', 'frontend'),
+  path.join(__dirname, '..', '..', '..', 'Event_booking_Frontend', 'frontend'),
+];
+const FRONTEND_DIR = FRONTEND_CANDIDATES.find((directory) =>
+  fs.existsSync(path.join(directory, 'index.html'))
+) || FRONTEND_CANDIDATES[0];
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
 
 // Initialize Express application
@@ -43,10 +50,17 @@ app.use(
 );
 
 // CORS configuration
-const allowedOrigins = (process.env.CORS_ORIGIN || '')
+const configuredOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+const localDevOrigins = process.env.NODE_ENV === 'production'
+  ? []
+  : ['localhost', '127.0.0.1'].flatMap((host) =>
+    ['5500', '5501', '5502', '5173', '4173', '8000', '8080']
+      .map((port) => `http://${host}:${port}`)
+  );
+const allowedOrigins = configuredOrigins.length ? configuredOrigins : localDevOrigins;
 
 if (allowedOrigins.length) {
   app.use('/api', cors({ origin: allowedOrigins }));
@@ -89,13 +103,15 @@ app.use(
   )
 );
 
-// Health check
-app.get('/api/health', (req, res) => {
+// Health checks
+const healthCheck = (req, res) => {
   res.json({
     success: true,
     status: 'ok',
   });
-});
+};
+app.get('/api/health', healthCheck);
+app.get('/health', healthCheck);
 
 // API routes
 app.use('/api/auth', authRoutes);
@@ -104,11 +120,12 @@ app.use('/api/events', eventRoutes);
 app.use('/api/bookings', bookingRoutes);
 
 // Limit contact submissions without blocking admin message reads or updates.
+const contactSubmissionLimit = process.env.NODE_ENV === 'production' ? 5 : 100;
 app.post(
   '/api/contact',
   rateLimit(
     limiterOptions(
-      5,
+      contactSubmissionLimit,
       'Too many messages. Please try again later.'
     )
   )
