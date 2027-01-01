@@ -2,6 +2,32 @@
 
 This guide walks through the API in Postman and checks the expected response for each request.
 
+## Import the ready-to-run Postman files
+
+Import these two files in Postman (**Import** → **Files**):
+
+- `Bookvent-Local.postman_collection.json`
+- `Bookvent-Local.postman_environment.json`
+
+Select the **Bookvent Local** environment. Set `adminEmail` and `adminPassword` to an existing local admin account (for example, the values configured locally for `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`). Keep credentials in the local Postman environment; do not share or export them.
+
+Run the collection in order with **Run collection**. It creates a unique disposable user and a temporary event, saves the returned IDs/tokens automatically, exercises booking and contact routes, then deletes the test user/event. Contact messages cannot be deleted through this API, so the collection leaves one test contact message and marks it read. For a different backend port, update both `baseUrl` and `webUrl`.
+
+## Check the API URL before running requests
+
+The API is served by the Node backend, whose default address is `http://localhost:3000`. In the selected **Bookvent Local** environment, use:
+
+| Variable | Value |
+| --- | --- |
+| `baseUrl` | `http://localhost:3000/api` |
+| `webUrl` | `http://localhost:3000` |
+
+The collection appends each endpoint path to `baseUrl`. For example, **Health - API** must resolve to `http://localhost:3000/api/health`, and **List public events** must resolve to `http://localhost:3000/api/events?limit=5&page=1`.
+
+If the website is open using VS Code Live Server (often port `5500`), do not use that port for `baseUrl`. Live Server serves frontend files and does not implement API routes. Keep `baseUrl` on the backend port (`3000` by default). If you changed `PORT` in `backend/.env`, replace `3000` in both environment variables with that port.
+
+Run **Health - API** first. A `200` response with `{ "success": true, "status": "ok" }` confirms Postman reached the backend. If it returns `404`, inspect Postman's final resolved URL: it should use the backend port and contain `/api/health` exactly once. If it returns a connection error, start the backend and check its `PORT`.
+
 ## 1. Start the backend
 
 From the project root, confirm `backend/.env` contains a working `DATABASE_URL` and a `JWT_SECRET` of at least 16 characters. Do not share or commit this file.
@@ -41,6 +67,8 @@ For JSON requests, choose **Body ? raw ? JSON**. Protected requests need **Autho
 - Auth: none
 - Expected: **200 OK**
 
+The API also accepts `GET http://localhost:3000/health`.
+
 ```json
 { "success": true, "status": "ok" }
 ```
@@ -51,13 +79,13 @@ For JSON requests, choose **Body ? raw ? JSON**. Protected requests need **Autho
 
 - Method: `POST`
 - URL: `{{baseUrl}}/auth/register`
-- Auth: none
+- Auth: raw
 - Expected first time: **201 Created**
 
 ```json
 {
   "name": "Postman User",
-  "email": "postman.user@example.com",
+  "email": "postman.user.{{$timestamp}}@example.com",
   "password": "TestPass123"
 }
 ```
@@ -68,7 +96,7 @@ Save `data.token` from the response into the environment's `userToken`. Use a ne
 
 - Method: `POST`
 - URL: `{{baseUrl}}/auth/login`
-- Auth: none
+- Auth: raw
 - Expected: **200 OK** and a token
 
 ```json
@@ -203,7 +231,7 @@ If your environment substitution inside raw JSON fails, replace `{{eventId}}` wi
 - `GET {{baseUrl}}/contact` with admin token should return **200 OK**.
 - `PATCH {{baseUrl}}/contact/{{contactId}}` with admin token should return **200 OK** and status `read`.
 
-The contact create endpoint is limited to five requests per IP per 15 minutes. Wait for the window to reset if you receive **429 Too Many Requests**.
+The contact create endpoint is limited per IP (100 submissions per 15 minutes in development, 5 in production). Wait for the window to reset if you receive **429 Too Many Requests**.
 
 ## 10. Expected error checks
 

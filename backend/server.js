@@ -26,6 +26,17 @@ async function start() {
     console.log(`✔ Bookvent is running at http://localhost:${PORT}`);
   });
 
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`\n✖ Port ${PORT} is already in use.`);
+      console.error(`  Stop the process using port ${PORT}, or set PORT to another value in backend/.env.\n`);
+    } else {
+      console.error('\n✖ Could not start the HTTP server.');
+      console.error(`  Reason: ${err.message || err.code || 'unknown error'}\n`);
+    }
+    pool.end().catch(() => {}).finally(() => process.exit(1));
+  });
+
   const shutdown = () => server.close(() => pool.end().then(() => process.exit(0)));
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

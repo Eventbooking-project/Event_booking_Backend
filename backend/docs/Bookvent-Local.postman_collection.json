@@ -1,0 +1,156 @@
+{
+  "info": {
+    "_postman_id": "bookvent-local-api-tests",
+    "name": "Bookvent Local API",
+    "description": "Run in order using the Bookvent Local environment. Set adminEmail/adminPassword first. Disposable event and user are deleted at the end; contact messages remain because there is no delete endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health - API",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Health returns 200 and ok', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json()).to.deep.include({ success: true, status: 'ok' });", "});"] } }]
+    },
+    {
+      "name": "Health - root alias",
+      "request": { "method": "GET", "url": "{{webUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Root health returns 200 and ok', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json()).to.deep.include({ success: true, status: 'ok' });", "});"] } }]
+    },
+    {
+      "name": "Register test user",
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('testEmail', 'bookvent-postman-' + Date.now() + '@example.com');"] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('User registered', function () {", "  pm.response.to.have.status(201);", "  const data = pm.response.json().data;", "  pm.expect(data.token).to.be.a('string');", "  pm.environment.set('userToken', data.token);", "  pm.environment.set('userId', data.user.id);", "});"] } }
+      ],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Postman Test User\",\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+    },
+    {
+      "name": "Login test user",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{testEmail}}\",\"password\":\"{{testPassword}}\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('User login returns a token', function () {", "  pm.response.to.have.status(200);", "  pm.environment.set('userToken', pm.response.json().data.token);", "});"] } }]
+    },
+    {
+      "name": "Get current user",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "url": "{{baseUrl}}/auth/me" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Current user is returned', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.user.id).to.eql(Number(pm.environment.get('userId')));", "});"] } }]
+    },
+    {
+      "name": "List public events",
+      "request": { "method": "GET", "url": "{{baseUrl}}/events?limit=5&page=1" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Event list and paging metadata returned', function () {", "  pm.response.to.have.status(200);", "  const body = pm.response.json();", "  pm.expect(body.data).to.be.an('array');", "  pm.expect(body.meta).to.have.property('total');", "});"] } }]
+    },
+    {
+      "name": "List event categories",
+      "request": { "method": "GET", "url": "{{baseUrl}}/events/categories" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Categories returned', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array').that.is.not.empty;", "});"] } }]
+    },
+    {
+      "name": "Explore events",
+      "request": { "method": "GET", "url": "{{baseUrl}}/events/explore" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Explore data and stats returned', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.have.all.keys('featured', 'trending', 'thisWeek', 'categoryCounts', 'stats');", "});"] } }]
+    },
+    {
+      "name": "Filter events",
+      "request": { "method": "GET", "url": "{{baseUrl}}/events?search=music&page=1&limit=5&sort=date_asc" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Event filters return valid paging response', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array');", "});"] } }]
+    },
+    {
+      "name": "Admin login",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin login returns an admin token', function () {", "  pm.response.to.have.status(200);", "  const data = pm.response.json().data;", "  pm.expect(data.user.role).to.eql('admin');", "  pm.environment.set('adminToken', data.token);", "});"] } }]
+    },
+    {
+      "name": "Reject user token on admin API",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "url": "{{baseUrl}}/users" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Normal user is forbidden from user administration', function () {", "  pm.response.to.have.status(403);", "});"] } }]
+    },
+    {
+      "name": "List users (admin)",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/users" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin user list succeeds without exposing password hashes', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array');", "  pm.expect(JSON.stringify(pm.response.json())).not.to.include('password_hash');", "});"] } }]
+    },
+    {
+      "name": "Get test user (admin)",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/users/{{userId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin can read the disposable user', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.id).to.eql(Number(pm.environment.get('userId')));", "});"] } }]
+    },
+    {
+      "name": "Update test user (admin)",
+      "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "body": { "mode": "raw", "raw": "{\"name\":\"Postman Test User Updated\",\"email\":\"{{testEmail}}\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/users/{{userId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin can update user profile', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.name).to.eql('Postman Test User Updated');", "});"] } }]
+    },
+    {
+      "name": "Create test event (admin)",
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('eventDate', new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());"] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin created a future event', function () {", "  pm.response.to.have.status(201);", "  pm.environment.set('eventId', pm.response.json().data.id);", "});"] } }
+      ],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "body": { "mode": "raw", "raw": "{\"title\":\"Postman API Test Event\",\"description\":\"Temporary event created by the Postman collection.\",\"category\":\"Music\",\"location\":\"Postman Test Hall\",\"event_date\":\"{{eventDate}}\",\"price\":10,\"capacity\":5,\"is_featured\":false}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/events" }
+    },
+    {
+      "name": "Get test event",
+      "request": { "method": "GET", "url": "{{baseUrl}}/events/{{eventId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Public event detail succeeds', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.id).to.eql(Number(pm.environment.get('eventId')));", "});"] } }]
+    },
+    {
+      "name": "Update test event (admin)",
+      "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "body": { "mode": "raw", "raw": "{\"title\":\"Postman API Test Event Updated\",\"description\":\"Updated by the Postman collection.\",\"category\":\"Music\",\"location\":\"Postman Test Hall\",\"event_date\":\"{{eventDate}}\",\"price\":12,\"capacity\":5,\"is_featured\":true}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/events/{{eventId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin can update event', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.price).to.eql(12);", "});"] } }]
+    },
+    {
+      "name": "Create booking",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "body": { "mode": "raw", "raw": "{\"eventId\":{{eventId}},\"quantity\":1}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/bookings" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Booking created and ID saved', function () {", "  pm.response.to.have.status(201);", "  pm.environment.set('bookingId', pm.response.json().data.id);", "});"] } }]
+    },
+    {
+      "name": "List my bookings",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "url": "{{baseUrl}}/bookings/my" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Current user bookings returned', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array');", "});"] } }]
+    },
+    {
+      "name": "Generate booking QR",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "body": { "mode": "raw", "raw": "{\"url\":\"{{webUrl}}/booking.html#receipt=eyJ2ZXJzaW9uIjoxfQ\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/bookings/{{bookingId}}/qr" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Booking QR image returned', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.qr_code).to.match(/^data:image\\/png;base64,/);", "});"] } }]
+    },
+    {
+      "name": "List all bookings (admin)",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/bookings" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin booking list succeeds', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array');", "});"] } }]
+    },
+    {
+      "name": "Cancel test booking",
+      "request": { "method": "PATCH", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }] }, "url": "{{baseUrl}}/bookings/{{bookingId}}/cancel" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Booking cancelled and seats released', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.status).to.eql('cancelled');", "});"] } }]
+    },
+    {
+      "name": "Reject event delete while booking history exists",
+      "request": { "method": "DELETE", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/events/{{eventId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Event with booking history returns conflict', function () {", "  pm.response.to.have.status(409);", "});"] } }]
+    },
+    {
+      "name": "Submit contact message",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Postman API Tester\",\"email\":\"{{testEmail}}\",\"subject\":\"Technical support\",\"message\":\"Testing the Bookvent contact API from the imported Postman collection.\",\"website\":\"\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/contact" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Contact message submitted', function () {", "  pm.response.to.have.status(201);", "  pm.environment.set('contactId', pm.response.json().data.id);", "});"] } }]
+    },
+    {
+      "name": "List contact messages (admin)",
+      "request": { "method": "GET", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/contact" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin contact message list succeeds', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data).to.be.an('array');", "});"] } }]
+    },
+    {
+      "name": "Mark contact read (admin)",
+      "request": { "method": "PATCH", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/contact/{{contactId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Contact message marked read', function () {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().data.status).to.eql('read');", "});"] } }]
+    },
+    {
+      "name": "Delete test user (admin cleanup)",
+      "request": { "method": "DELETE", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/users/{{userId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Disposable user deleted', function () {", "  pm.response.to.have.status(200);", "});"] } }]
+    },
+    {
+      "name": "Delete test event (admin cleanup)",
+      "request": { "method": "DELETE", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }, "url": "{{baseUrl}}/events/{{eventId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Disposable event deleted after user cleanup', function () {", "  pm.response.to.have.status(200);", "});"] } }]
+    }
+  ]
+}

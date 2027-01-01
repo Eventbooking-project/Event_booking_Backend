@@ -157,7 +157,7 @@ exports.remove = asyncHandler(async (req, res) => {
   try {
     if (!(await Event.remove(id))) throw new AppError('Event not found.', 404);
   } catch (err) {
-    if (err.code === '23503') {
+    if (err.code === '23503' || err.code === '23001') {
       throw new AppError('This event already has bookings, so it cannot be deleted.', 409);
     }
     throw err;

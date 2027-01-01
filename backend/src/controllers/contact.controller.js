@@ -9,7 +9,11 @@ exports.create = asyncHandler(async (req, res) => {
     throw new AppError('Please check your message details.', 400, errors);
   }
   const message = await Contact.create(values);
-  res.status(201).json({ success: true, data: { id: message.id, status: message.status }, message: 'Your message has been received.' });
+  res.status(201).json({
+    success: true,
+    message: 'Message sent successfully!',
+    data: message,
+  });
 });
 
 exports.list = asyncHandler(async (req, res) => {

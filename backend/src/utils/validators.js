@@ -91,18 +91,22 @@ function validateEvent(body = {}, { requireFuture = false } = {}) {
 }
 
 function validateContact(body = {}) {
+  const input = body && typeof body === 'object' ? body : {};
   const errors = {};
-  const clean = (value) => str(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').replace(/<[^>]*>/g, '').trim();
-  const name = clean(body.name);
-  const email = clean(body.email).toLowerCase();
-  const subject = clean(body.subject);
-  const message = clean(body.message);
+  const clean = (value) => str(value)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+  const name = clean(input.name);
+  const email = clean(input.email).toLowerCase();
+  const subject = clean(input.subject);
+  const message = clean(input.message);
 
   if (name.length < 2 || name.length > 100) errors.name = 'Name must be 2–100 characters.';
   if (!EMAIL_RE.test(email) || email.length > 255) errors.email = 'Please enter a valid email address.';
   if (!CONTACT_SUBJECTS.includes(subject)) errors.subject = 'Please choose a valid subject.';
   if (message.length < 10 || message.length > 5000) errors.message = 'Message must be 10–5000 characters.';
-  if (str(body.website) || str(body.contact_check)) errors.website = 'Please leave this field empty.';
+  if (str(input.website) || str(input.contact_check)) errors.website = 'Please leave this field empty.';
 
   return { errors, values: { name, email, subject, message } };
 }
