@@ -25,17 +25,17 @@ The newsletter form currently stores signup requests in the admin contact inbox.
 <table>
   <tr>
     <td align="center" width="33%">
-        <img src="images/team/ang-thyda.png" alt="ANG THYDA" width="220"><br>
+        <img src="images/team/ang-thyda.jpg" alt="ANG THYDA" width="220"><br>
       <strong>ANG THYDA</strong><br>
       <em>DevOps</em>
     </td>
     <td align="center" width="33%">
-        <img src="images/team/sovanrathana-phann.png" alt="SOVANRATHANA PHANN" width="220"><br>
+        <img src="images/team/sovanrathana-phann.jpg" alt="SOVANRATHANA PHANN" width="220"><br>
       <strong>SOVANRATHANA PHANN</strong><br>
         <em>Backend</em>
     </td>
     <td align="center" width="33%">
-        <img src="images/team/chit-ta.png" alt="CHIT TA" width="220"><br>
+        <img src="images/team/chit-ta.jpg" alt="CHIT TA" width="220"><br>
       <strong>CHIT TA</strong><br>
         <em>Frontend</em>
     </td>
