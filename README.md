@@ -1,4 +1,4 @@
-# Bookvent: Event Booking System
+﻿# Bookvent: Event Booking System
 
 A complete event booking website for discovering events, booking tickets, managing bookings, and administering events.
 
@@ -24,9 +24,9 @@ The newsletter form currently stores signup requests in the admin contact inbox.
 
 | Team member | Role | Photo |
 | --- | --- | --- |
-| **ANG THYDA** | DevOps | ![ANG THYDA](images/team/ang-thyda.jpg) |
-| **SOVANRATHANA PHANN** | Backend | ![SOVANRATHANA PHANN](images/team/sovanrathana-phann.jpg) |
-| **CHIT TA** | Frontend | ![CHIT TA](images/team/chit-ta.jpg) |
+| **ANG THYDA** | DevOps | ![ANG THYDA](../Event_booking_Backend/images/Thyda.png) |
+| **SOVANRATHANA PHANN** | Backend | ![SOVANRATHANA PHANN](../Event_booking_Backend/images/Rathana.png) |
+| **CHIT TA** | Frontend | ![CHIT TA](../Event_booking_Backend/images/Ta.png) |
 
 ## Setup
 
