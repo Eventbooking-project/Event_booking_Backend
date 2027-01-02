@@ -22,11 +22,25 @@ The newsletter form currently stores signup requests in the admin contact inbox.
 
 ## Meet Our Team – Group 05
 
-| Team member | Role | Photo |
-| --- | --- | --- |
-| **ANG THYDA** | DevOps | ![ANG THYDA](../Event_booking_Backend/images/Thyda.png) |
-| **SOVANRATHANA PHANN** | Backend | ![SOVANRATHANA PHANN](../Event_booking_Backend/images/Rathana.png) |
-| **CHIT TA** | Frontend | ![CHIT TA](../Event_booking_Backend/images/Ta.png) |
+<table>
+  <tr>
+    <td align="center" width="33%">
+        <img src="images/team/ang-thyda.png" alt="ANG THYDA" width="220"><br>
+      <strong>ANG THYDA</strong><br>
+      <em>DevOps</em>
+    </td>
+    <td align="center" width="33%">
+        <img src="images/team/sovanrathana-phann.png" alt="SOVANRATHANA PHANN" width="220"><br>
+      <strong>SOVANRATHANA PHANN</strong><br>
+        <em>Backend</em>
+    </td>
+    <td align="center" width="33%">
+        <img src="images/team/chit-ta.png" alt="CHIT TA" width="220"><br>
+      <strong>CHIT TA</strong><br>
+        <em>Frontend</em>
+    </td>
+  </tr>
+</table>
 
 ## Setup
 
