@@ -20,6 +20,14 @@ Seats are handled safely: booking and cancelling run in database transactions, s
 
 The newsletter form currently stores signup requests in the admin contact inbox. Connect an email marketing provider before sending campaigns. Contact-page address and hours are sample copy and should be replaced before launch.
 
+## Meet Our Team – Group 05
+
+| Team member | Role | Photo |
+| --- | --- | --- |
+| **ANG THYDA** | DevOps | ![ANG THYDA](images/team/ang-thyda.jpg) |
+| **SOVANRATHANA PHANN** | Backend | ![SOVANRATHANA PHANN](images/team/sovanrathana-phann.jpg) |
+| **CHIT TA** | Frontend | ![CHIT TA](images/team/chit-ta.jpg) |
+
 ## Setup
 
 **Requirements:** Node.js 18.11 or newer and PostgreSQL.
